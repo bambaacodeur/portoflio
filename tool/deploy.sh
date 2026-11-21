@@ -25,6 +25,12 @@ sed "s#src=\"flutter_bootstrap.js\"#src=\"$dir/flutter_bootstrap.js\"#" build/we
 cp -R build/web/favicon.png build/web/icons build/web/manifest.json \
       build/web/og-image.png build/web/version.json .
 
+# Static blog (web/blog/), served at /portoflio/blog/. The article template
+# is a working file, not a page to publish.
+rm -rf blog
+cp -R build/web/blog blog
+rm -rf blog/_template
+
 # Drop build folders older than the previous one.
 for d in v/*/; do
   d=${d%/}
@@ -34,7 +40,10 @@ done
 # Files from the old unversioned layout: keep them for one more deploy so
 # cached pages from before the switch still work, then remove them.
 if [[ -n "$prev" ]]; then
-  rm -rf main.dart.js flutter.js flutter_bootstrap.js flutter_service_worker.js assets
+  rm -rf main.dart.js flutter.js flutter_bootstrap.js flutter_service_worker.js
+  # Only the build output inside assets/: assets/images/ holds the source images.
+  rm -rf assets/AssetManifest.* assets/FontManifest.json assets/NOTICES \
+         assets/assets assets/fonts assets/packages assets/shaders
 fi
 # Never loaded (CanvasKit comes from gstatic), only weighed down the branch.
 rm -rf canvaskit

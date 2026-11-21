@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REST, gRPC et Message Broker – Khadim SECK</title>
+  <meta name="description" content="Synchrone ou asynchrone, latence, débit, taille des messages : comparaison de REST, gRPC et des brokers (Kafka, RabbitMQ) avec des exemples Java Spring Boot 3.">
+  <meta name="author" content="Khadim SECK">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="REST, gRPC et Message Broker : comment choisir ?">
+  <meta property="og:description" content="Comparaison concrète avec des exemples Java Spring Boot 3 et le cas d'une plateforme e-commerce.">
+  <meta property="og:url" content="https://bambaacodeur.github.io/portoflio/blog/articles/rest-grpc-broker/">
+  <meta property="og:image" content="https://bambaacodeur.github.io/portoflio/og-image.png">
+  <meta property="article:published_time" content="2026-11-21">
+  <link rel="icon" type="image/png" href="../../../favicon.png">
+  <link rel="stylesheet" href="../../blog.css">
+  <script src="../../blog.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="in">
+      <a class="brand" href="../../../">Khadim SECK</a>
+      <nav aria-label="Navigation principale">
+        <a class="navlink optional" href="../../../">Portfolio</a>
+        <a class="navlink" href="../../">Blog</a>
+        <button class="theme-btn" type="button"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <header class="article-head">
+      <div class="in">
+        <a class="back" href="../../">← Tous les articles</a>
+        <h1>REST, gRPC et Message Broker : comment choisir ?</h1>
+        <p class="lede">Comment les services communiquent : différences, performances, cas concrets en Java Spring Boot 3 et guide de choix.</p>
+        <div class="byline">
+          <span><span class="author">Khadim SECK</span> · Développeur Backend Senior</span>
+          <span><time datetime="2026-11-21">21 novembre 2026</time> · 15 min de lecture</span>
+          <a class="btn" href="REST-gRPC-Broker.pdf" download>Télécharger le PDF</a>
+        </div>
+      </div>
+    </header>
+
+    <article class="prose">
+<nav class="toc" aria-label="Sommaire"><b>Sommaire</b><ol><li><a href="#s1">Synchrone vs asynchrone : la distinction fondamentale</a></li><li><a href="#s2">REST en détail</a></li><li><a href="#s3">gRPC en détail</a></li><li><a href="#s4">Message broker en détail</a></li><li><a href="#s5">Tableau comparatif</a></li><li><a href="#s6">Performance : latence, débit, taille des messages</a></li><li><a href="#s7">Cas concret : une plateforme e-commerce</a></li><li><a href="#s8">Autres cas concrets</a></li><li><a href="#s9">Guide de décision et pièges courants</a></li></ol></nav>
+
+<h2 id="s1">1. Synchrone vs asynchrone : la distinction fondamentale</h2>
+<p>Avant de comparer des technologies, il faut comparer deux <b>modèles de communication</b>. REST et gRPC sont, dans leur usage classique, <b>synchrones</b> : l'appelant envoie une requête et attend la réponse. Un broker est <b>asynchrone</b> : le producteur dépose un message et continue son travail, sans savoir qui le traitera ni quand.</p>
+
+<figure>
+<svg viewBox="0 0 680 230" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1f24"/></marker></defs>
+  <text x="10" y="20" font-weight="700">Synchrone (REST / gRPC)</text>
+  <rect x="10" y="35" width="110" height="44" rx="6" fill="#eaf1fc" stroke="#2f6fd6"/><text x="65" y="62" text-anchor="middle">Service A</text>
+  <rect x="210" y="35" width="110" height="44" rx="6" fill="#eaf1fc" stroke="#2f6fd6"/><text x="265" y="62" text-anchor="middle">Service B</text>
+  <line x1="120" y1="50" x2="208" y2="50" stroke="#1b1f24" marker-end="url(#a)"/><text x="164" y="44" text-anchor="middle" font-size="10">requête</text>
+  <line x1="210" y1="68" x2="122" y2="68" stroke="#1b1f24" marker-end="url(#a)" stroke-dasharray="4 3"/><text x="164" y="90" text-anchor="middle" font-size="10">réponse (A attend)</text>
+  <text x="10" y="125" font-size="10.5" fill="#5b6470">• A est bloqué tant que B ne répond pas</text>
+  <text x="10" y="142" font-size="10.5" fill="#5b6470">• Si B tombe, A échoue (couplage temporel)</text>
+  <text x="10" y="159" font-size="10.5" fill="#5b6470">• Réponse immédiate exploitable</text>
+
+  <text x="370" y="20" font-weight="700">Asynchrone (Broker)</text>
+  <rect x="370" y="35" width="90" height="44" rx="6" fill="#fbeee6" stroke="#c4622d"/><text x="415" y="62" text-anchor="middle">Producteur</text>
+  <rect x="490" y="30" width="80" height="54" rx="6" fill="#fff" stroke="#c4622d" stroke-width="2"/><text x="530" y="55" text-anchor="middle" font-weight="700">Broker</text><text x="530" y="70" text-anchor="middle" font-size="9">topic / file</text>
+  <rect x="600" y="10" width="75" height="30" rx="6" fill="#fbeee6" stroke="#c4622d"/><text x="637" y="29" text-anchor="middle" font-size="10">Conso. 1</text>
+  <rect x="600" y="48" width="75" height="30" rx="6" fill="#fbeee6" stroke="#c4622d"/><text x="637" y="67" text-anchor="middle" font-size="10">Conso. 2</text>
+  <rect x="600" y="86" width="75" height="30" rx="6" fill="#fbeee6" stroke="#c4622d"/><text x="637" y="105" text-anchor="middle" font-size="10">Conso. 3</text>
+  <line x1="460" y1="57" x2="488" y2="57" stroke="#1b1f24" marker-end="url(#a)"/>
+  <line x1="570" y1="50" x2="598" y2="27" stroke="#1b1f24" marker-end="url(#a)"/>
+  <line x1="570" y1="57" x2="598" y2="62" stroke="#1b1f24" marker-end="url(#a)"/>
+  <line x1="570" y1="66" x2="598" y2="98" stroke="#1b1f24" marker-end="url(#a)"/>
+  <text x="370" y="142" font-size="10.5" fill="#5b6470">• Le producteur n'attend pas de réponse</text>
+  <text x="370" y="159" font-size="10.5" fill="#5b6470">• Les consommateurs peuvent être hors ligne</text>
+  <text x="370" y="176" font-size="10.5" fill="#5b6470">• 1 message → N consommateurs (fan-out)</text>
+  <text x="370" y="193" font-size="10.5" fill="#5b6470">• Cohérence « à terme » (eventual consistency)</text>
+</svg>
+<figcaption>Figure 1 — Le modèle de communication compte plus que la technologie.</figcaption>
+</figure>
+
+<div class="box"><b class="t">Règle simple</b>Si l'appelant <b>a besoin de la réponse pour continuer</b> (afficher un produit, vérifier un solde), c'est du synchrone. Si l'appelant <b>annonce qu'un fait s'est produit</b> (« la commande a été payée ») et que d'autres réagiront, c'est de l'asynchrone.</div>
+
+<h2 id="s2">2. REST en détail</h2>
+<p><b>REST</b> (Representational State Transfer) est un style d'architecture basé sur HTTP. On manipule des <b>ressources</b> identifiées par des URL avec les verbes HTTP standard (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>). Le format d'échange est presque toujours <b>JSON</b>.</p>
+<div class="codetitle">Serveur REST — Spring MVC</div><pre><span class="c">// OrderController.java — Spring Boot 3 (spring-boot-starter-web)</span>
+@RestController
+@RequestMapping("/api/orders")
+@RequiredArgsConstructor
+public class OrderController {
+
+    private final OrderService orderService;
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;OrderDto&gt; getOrder(@PathVariable Long id) {
+        return orderService.findById(id)
+                .map(order -&gt; ResponseEntity.ok()
+                        .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)))<span class="c">   // cache HTTP natif</span>
+                        .body(order))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;OrderDto&gt; create(@Valid @RequestBody CreateOrderRequest req) {
+        OrderDto created = orderService.create(req);
+        return ResponseEntity.created(URI.create("/api/orders/" + created.id())).body(created);
+    }
+}
+
+<span class="c">// DTO immuable (record Java 17+)</span>
+public record OrderDto(Long id, String status, BigDecimal total, String currency, List&lt;ItemDto&gt; items) {}</pre><div class="codetitle">Client REST — RestClient</div><pre><span class="c">// Appel d'un autre service REST avec RestClient (Spring Boot 3.2+)</span>
+@Component
+public class CatalogClient {
+
+    private final RestClient restClient;
+
+    public CatalogClient(RestClient.Builder builder) {
+        this.restClient = builder.baseUrl("http://catalog-service").build();
+    }
+
+    public ProductDto getProduct(String sku) {
+        return restClient.get()
+                .uri("/api/products/{sku}", sku)
+                .retrieve()
+                .body(ProductDto.class);<span class="c">                // désérialisation JSON (Jackson)</span>
+    }
+}</pre><div class="codetitle">Sur le réseau</div><pre><span class="c"># Ce qui circule réellement sur le réseau</span>
+GET /api/orders/1042 HTTP/1.1
+Accept: application/json
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: max-age=60
+
+{ "id": 1042, "status": "PAID", "total": 59.90, "currency": "EUR",
+  "items": [ { "sku": "TSHIRT-M", "qty": 2, "price": 29.95 } ] }</pre>
+
+<div class="cols">
+<div class="box rest"><b class="t rest">Forces</b>
+<ul>
+  <li>Universel : navigateurs, mobile, curl, Postman — tout parle HTTP/JSON</li>
+  <li>Lisible et facile à déboguer</li>
+  <li>Cache HTTP natif (CDN, <code>ETag</code>, <code>Cache-Control</code>)</li>
+  <li>Écosystème énorme : OpenAPI/Swagger, gateways, WAF</li>
+  <li>Idéal pour les API publiques</li>
+</ul></div>
+<div class="box"><b class="t">Faiblesses</b>
+<ul>
+  <li>JSON verbeux, parsing coûteux en CPU</li>
+  <li>HTTP/1.1 : une requête par connexion à la fois (head-of-line blocking)</li>
+  <li>Contrat faible sans OpenAPI : erreurs découvertes à l'exécution</li>
+  <li>Pas de streaming natif (il faut SSE ou WebSocket)</li>
+  <li>Over/under-fetching (trop ou pas assez de données)</li>
+</ul></div>
+</div>
+
+<h2 id="s3">3. gRPC en détail</h2>
+<p><b>gRPC</b> (créé par Google, open source depuis 2015) est un framework de <b>RPC</b> (Remote Procedure Call) : on appelle une méthode distante comme une fonction locale. Il s'appuie sur <b>HTTP/2</b> pour le transport et <b>Protocol Buffers</b> (Protobuf), un format binaire compact, pour la sérialisation. Le contrat est défini dans un fichier <code>.proto</code> à partir duquel on <b>génère le code</b> client et serveur dans plus de 10 langages.</p>
+<pre><span class="c">// order.proto — le contrat, source de vérité</span>
+syntax = "proto3";
+package shop.v1;
+
+service OrderService {
+  rpc GetOrder (GetOrderRequest) returns (Order);                 <span class="c">// unaire</span>
+  rpc TrackOrder (GetOrderRequest) returns (stream OrderStatus);  <span class="c">// streaming serveur</span>
+  rpc UploadItems (stream Item) returns (Summary);                <span class="c">// streaming client</span>
+  rpc Chat (stream Msg) returns (stream Msg);                     <span class="c">// bidirectionnel</span>
+}
+
+message GetOrderRequest { int64 id = 1; }
+message Order {
+  int64 id = 1;
+  string status = 2;
+  double total = 3;
+  repeated Item items = 4;
+}
+message Item { string sku = 1; int32 qty = 2; double price = 3; }</pre>
+
+<div class="codetitle">Serveur gRPC — Spring Boot 3</div><pre><span class="c">// OrderGrpcService.java — Spring gRPC (org.springframework.grpc:spring-grpc-spring-boot-starter)</span>
+<span class="c">// OrderServiceGrpc et les classes Order, GetOrderRequest… sont GÉNÉRÉES depuis order.proto</span>
+@Service
+@RequiredArgsConstructor
+public class OrderGrpcService extends OrderServiceGrpc.OrderServiceImplBase {
+
+    private final OrderRepository repository;
+    private final OrderStatusPublisher statusPublisher;
+
+    @Override
+    public void getOrder(GetOrderRequest request, StreamObserver&lt;Order&gt; responseObserver) {
+        repository.findById(request.getId())
+                .map(OrderMapper::toProto)
+                .ifPresentOrElse(order -&gt; {
+                    responseObserver.onNext(order);
+                    responseObserver.onCompleted();
+                }, () -&gt; responseObserver.onError(
+                        Status.NOT_FOUND.withDescription("Commande introuvable").asRuntimeException()));
+    }
+
+    @Override<span class="c">   // streaming serveur : on pousse chaque changement de statut</span>
+    public void trackOrder(GetOrderRequest request, StreamObserver&lt;OrderStatus&gt; responseObserver) {
+        statusPublisher.subscribe(request.getId(), status -&gt; responseObserver.onNext(status),
+                                  responseObserver::onCompleted);
+    }
+}</pre><div class="codetitle">Client gRPC — stub généré</div><pre><span class="c">// Configuration du client (stub bloquant) vers le service commandes</span>
+@Configuration
+public class GrpcClientConfig {
+
+    @Bean
+    OrderServiceGrpc.OrderServiceBlockingStub orderStub(GrpcChannelFactory channels) {
+        return OrderServiceGrpc.newBlockingStub(channels.createChannel("order-service"));
+    }
+}
+
+<span class="c">// Utilisation : un appel distant qui ressemble à un appel de méthode locale, typé à la compilation</span>
+Order order = orderStub
+        .withDeadlineAfter(300, TimeUnit.MILLISECONDS)<span class="c">      // deadline : on n'attend jamais indéfiniment</span>
+        .getOrder(GetOrderRequest.newBuilder().setId(1042).build());
+
+<span class="c"># application.yml</span>
+spring:
+  grpc:
+    server:
+      port: 9090
+    client:
+      channels:
+        order-service:
+          address: static://order-service:9090</pre>
+
+<div class="cols">
+<div class="box grpc"><b class="t grpc">Forces</b>
+<ul>
+  <li>Messages binaires 3 à 10× plus petits que le JSON équivalent</li>
+  <li>HTTP/2 : multiplexage de nombreux appels sur une seule connexion</li>
+  <li>Contrat strict et typé, code généré, rétro-compatibilité gérée par numéros de champs</li>
+  <li>4 modes dont le streaming bidirectionnel</li>
+  <li>Deadlines, annulation, métadonnées intégrées</li>
+</ul></div>
+<div class="box"><b class="t">Faiblesses</b>
+<ul>
+  <li>Pas lisible à l'œil (binaire) : il faut <code>grpcurl</code>, Postman…</li>
+  <li>Navigateurs non supportés directement → gRPC-Web + proxy (Envoy)</li>
+  <li>Load balancing plus délicat (connexions HTTP/2 longues : il faut un LB L7)</li>
+  <li>Pas de cache HTTP standard</li>
+  <li>Courbe d'apprentissage (outillage protoc / buf)</li>
+</ul></div>
+</div>
+
+<h2 id="s4">4. Message broker en détail</h2>
+<p>Un <b>broker</b> est un intermédiaire qui reçoit, stocke et distribue des messages. Le producteur et le consommateur ne se connaissent pas : ils ne connaissent que le broker. Deux grandes familles dominent :</p>
+
+<div class="table-wrap"><table>
+<tr><th style="width:22%"></th><th><span class="pill broker">Apache Kafka</span> — journal d'événements</th><th><span class="pill broker">RabbitMQ</span> — file de messages</th></tr>
+<tr><td><b>Modèle</b></td><td>Log distribué, append-only, partitionné. Les messages <b>restent</b> après lecture (rétention configurable : jours, semaines, infini).</td><td>Files (queues) avec routage via exchanges. Un message est <b>supprimé</b> une fois acquitté par le consommateur.</td></tr>
+<tr><td><b>Lecture</b></td><td>Chaque consumer group garde son offset → on peut <b>rejouer</b> l'historique.</td><td>Push vers les consommateurs, acquittement (ack) message par message.</td></tr>
+<tr><td><b>Ordre</b></td><td>Garanti <b>par partition</b> (même clé → même partition).</td><td>Garanti par file avec un seul consommateur.</td></tr>
+<tr><td><b>Débit</b></td><td>Très élevé : centaines de milliers à millions de msg/s par cluster.</td><td>Élevé : de l'ordre de dizaines de milliers de msg/s par file.</td></tr>
+<tr><td><b>Routage</b></td><td>Simple (topic + partition).</td><td>Riche (direct, topic, fanout, headers), priorités, TTL, dead-letter.</td></tr>
+<tr><td><b>Idéal pour</b></td><td>Event streaming, event sourcing, analytics, CDC, logs.</td><td>Tâches en arrière-plan, work queues, routage complexe, RPC asynchrone.</td></tr>
+</table></div>
+<p class="small">Autres options : NATS (ultra-léger, faible latence), Apache Pulsar, AWS SQS/SNS, Google Pub/Sub, Azure Service Bus, Redis Streams.</p>
+
+<div class="codetitle">Kafka — publier un événement</div><pre><span class="c">// Producteur — service Paiement (spring-kafka)</span>
+@Service
+@RequiredArgsConstructor
+public class PaymentEventPublisher {
+
+    private final KafkaTemplate&lt;String, OrderPaidEvent&gt; kafkaTemplate;
+
+    public void publishOrderPaid(Order order) {
+        var event = new OrderPaidEvent(order.getId(), order.getTotal(), Instant.now());
+<span class="c">        // clé = id de commande → même partition → ordre garanti pour cette commande</span>
+        kafkaTemplate.send("orders.events", String.valueOf(order.getId()), event);
+<span class="c">        // Le service Paiement a fini. Il ne sait pas qui écoute — et n'a pas besoin de le savoir.</span>
+    }
+}
+
+public record OrderPaidEvent(Long orderId, BigDecimal total, Instant paidAt) {}</pre><div class="codetitle">Kafka — consommer un événement</div><pre><span class="c">// Consommateur — service Notifications (chaque service a son propre groupId)</span>
+@Component
+@RequiredArgsConstructor
+public class OrderPaidListener {
+
+    private final EmailService emailService;
+    private final ProcessedEventRepository processed;
+
+    @KafkaListener(topics = "orders.events", groupId = "notifications")
+    @Transactional
+    public void onOrderPaid(OrderPaidEvent event) {
+        if (processed.existsById(event.orderId())) return;<span class="c">   // idempotence : ignorer les doublons</span>
+        emailService.sendPaymentConfirmation(event.orderId());
+        processed.save(new ProcessedEvent(event.orderId()));
+    }
+}
+
+<span class="c"># application.yml</span>
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+    producer:
+      acks: all                       # attendre la réplication : pas de perte
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.shop.events"</pre><div class="codetitle">RabbitMQ — file de tâches</div><pre><span class="c">// RabbitMQ — work queue : génération de factures PDF en arrière-plan (spring-boot-starter-amqp)</span>
+@Service
+@RequiredArgsConstructor
+public class InvoiceJobProducer {
+    private final RabbitTemplate rabbitTemplate;
+
+    public void requestInvoice(Long orderId) {
+        rabbitTemplate.convertAndSend("invoices.exchange", "invoice.generate", new InvoiceJob(orderId));
+    }
+}
+
+@Component
+@RequiredArgsConstructor
+public class InvoiceWorker {
+    private final InvoiceService invoiceService;
+
+<span class="c">    // plusieurs instances = plusieurs workers qui se partagent la file</span>
+    @RabbitListener(queues = "invoices.generate", concurrency = "3-10")
+    public void handle(InvoiceJob job) {
+        invoiceService.generatePdf(job.orderId());<span class="c">   // exception → retry puis dead-letter queue</span>
+    }
+}</pre>
+
+<div class="cols">
+<div class="box broker"><b class="t broker">Forces</b>
+<ul>
+  <li>Découplage total producteur / consommateurs</li>
+  <li>Absorbe les pics de charge (tampon)</li>
+  <li>Résilience : si un consommateur tombe, les messages attendent</li>
+  <li>Fan-out : ajouter un consommateur sans toucher au producteur</li>
+  <li>Rejeu de l'historique (Kafka)</li>
+</ul></div>
+<div class="box"><b class="t">Faiblesses</b>
+<ul>
+  <li>Pas de réponse immédiate : cohérence « à terme »</li>
+  <li>Infrastructure à opérer (cluster, monitoring, rétention)</li>
+  <li>Débogage plus difficile (flux distribués, il faut du tracing)</li>
+  <li>Doublons possibles : les consommateurs doivent être <b>idempotents</b></li>
+  <li>Gestion des schémas (Schema Registry, Avro/Protobuf)</li>
+</ul></div>
+</div>
+
+<h2 id="s5">5. Tableau comparatif</h2>
+<div class="table-wrap"><table>
+<tr><th style="width:20%">Critère</th><th><span class="pill rest">REST</span></th><th><span class="pill grpc">gRPC</span></th><th><span class="pill broker">Broker</span></th></tr>
+<tr><td><b>Modèle</b></td><td>Requête/réponse synchrone</td><td>RPC synchrone + streaming</td><td>Asynchrone, publish/subscribe ou file</td></tr>
+<tr><td><b>Transport</b></td><td>HTTP/1.1 (ou HTTP/2)</td><td>HTTP/2 (HTTP/3 en cours)</td><td>Protocole propre (TCP) : Kafka, AMQP, MQTT…</td></tr>
+<tr><td><b>Format</b></td><td>JSON (texte)</td><td>Protobuf (binaire)</td><td>Libre : JSON, Avro, Protobuf…</td></tr>
+<tr><td><b>Contrat</b></td><td>Optionnel (OpenAPI)</td><td>Obligatoire (.proto)</td><td>Optionnel (Schema Registry)</td></tr>
+<tr><td><b>Couplage</b></td><td>Fort (temporel + adresse)</td><td>Fort (temporel + contrat)</td><td>Faible</td></tr>
+<tr><td><b>Latence</b></td><td>Faible à moyenne</td><td>Très faible</td><td>Plus élevée (passage par le broker)</td></tr>
+<tr><td><b>Débit</b></td><td>Moyen</td><td>Élevé</td><td>Très élevé (Kafka)</td></tr>
+<tr><td><b>Streaming</b></td><td>Non (SSE / WebSocket à part)</td><td>Oui, natif et bidirectionnel</td><td>Oui, c'est sa nature</td></tr>
+<tr><td><b>Navigateur</b></td><td>Natif</td><td>Via gRPC-Web + proxy</td><td>Non (passer par un backend)</td></tr>
+<tr><td><b>Cache</b></td><td>HTTP / CDN natif</td><td>Non standard</td><td>N/A</td></tr>
+<tr><td><b>Si le destinataire tombe</b></td><td>Erreur immédiate</td><td>Erreur immédiate</td><td>Message conservé, traité plus tard</td></tr>
+<tr><td><b>Débogage</b></td><td>Très facile</td><td>Moyen (outils dédiés)</td><td>Difficile (tracing distribué)</td></tr>
+<tr><td><b>Usage type</b></td><td>API publique, front ↔ back</td><td>Microservices internes</td><td>Événements, tâches de fond, intégration</td></tr>
+</table></div>
+
+<h2 id="s6">6. Performance : latence, débit, taille des messages</h2>
+<div class="box"><b class="t">Avertissement</b>Les chiffres ci-dessous sont des <b>ordres de grandeur</b> typiques observés en benchmark dans un même datacenter. Ils varient fortement selon le langage, le matériel, la taille des messages, le réseau et la configuration. Mesurez toujours sur votre propre cas.</div>
+
+<div class=""><h3>6.1 Taille d'un même message</h3>
+<p>Une commande avec 3 articles :</p>
+<div class="table-wrap"><table>
+<tr><th style="width:30%">Format</th><th style="width:15%">Taille approx.</th><th>Visualisation</th></tr>
+<tr><td>JSON (REST)</td><td>~ 310 octets</td><td><span class="bar" style="width:310px;background:var(--rest)"></span></td></tr>
+<tr><td>JSON compressé gzip</td><td>~ 190 octets</td><td><span class="bar" style="width:190px;background:#7fa6e6"></span></td></tr>
+<tr><td>Protobuf (gRPC)</td><td>~ 75 octets</td><td><span class="bar" style="width:75px;background:var(--grpc)"></span></td></tr>
+</table></div></div>
+<p>Pourquoi ? JSON répète le <b>nom</b> de chaque champ (<code>"status":</code>) et écrit les nombres en texte. Protobuf remplace les noms par un <b>numéro de champ</b> sur 1 octet et encode les entiers en <i>varint</i> binaire. Sur des millions d'appels, cela réduit la bande passante et surtout le <b>CPU de sérialisation</b> (souvent 5 à 10× plus rapide).</p>
+
+<h3>6.2 Latence et débit (appel simple, intra-datacenter)</h3>
+<div class="table-wrap"><table>
+<tr><th></th><th>Latence p50 typique</th><th>Débit par instance (ordre de grandeur)</th><th>Ce qui coûte</th></tr>
+<tr><td><span class="pill rest">REST / JSON</span></td><td>1 – 5 ms</td><td>~ 5 000 – 20 000 req/s</td><td>Parsing JSON, en-têtes HTTP texte, connexions HTTP/1.1</td></tr>
+<tr><td><span class="pill grpc">gRPC</span></td><td>0,3 – 2 ms</td><td>~ 20 000 – 100 000 req/s</td><td>Très peu : binaire, en-têtes compressés (HPACK), multiplexage</td></tr>
+<tr><td><span class="pill broker">Kafka</span></td><td>2 – 20 ms de bout en bout</td><td>100 000 – 1 000 000+ msg/s par cluster</td><td>Écriture disque, réplication, batching (latence ↔ débit)</td></tr>
+<tr><td><span class="pill broker">RabbitMQ</span></td><td>&lt; 1 – 10 ms</td><td>~ 10 000 – 50 000 msg/s par file</td><td>Persistance, acquittements, routage</td></tr>
+</table></div>
+
+<h3>6.3 Lire ces chiffres correctement</h3>
+<ul>
+  <li><b>gRPC gagne en latence</b> pour les appels courts et fréquents entre services : c'est là que le gain de sérialisation et de connexion se voit le plus.</li>
+  <li><b>Le broker gagne en débit</b> : Kafka regroupe les messages en lots (<code>linger.ms</code>, <code>batch.size</code>) et écrit séquentiellement sur disque. Il échange un peu de latence contre énormément de débit.</li>
+  <li><b>REST est souvent « assez rapide »</b> : si votre requête passe 40 ms dans la base de données, gagner 1 ms sur le transport est négligeable. Optimisez d'abord le goulot réel.</li>
+  <li><b>La latence perçue d'un broker n'est pas un problème</b> si le traitement est de toute façon asynchrone (envoi d'e-mail, facturation, analytics).</li>
+  <li><b>La latence en chaîne s'additionne</b> : 6 appels synchrones REST en série à 4 ms = 24 ms + le risque qu'un seul échoue. C'est un argument pour gRPC (appels plus rapides) ou pour le broker (casser la chaîne).</li>
+</ul>
+
+<h2 id="s7">7. Cas concret : une plateforme e-commerce</h2>
+<p>Dans un vrai système, on n'en choisit pas un seul : <b>on combine les trois</b>, chacun là où il est le meilleur. Voici le parcours d'une commande.</p>
+
+<figure>
+<svg viewBox="0 0 680 330" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial" font-size="11">
+  <defs>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fd6"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a9a6b"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c4622d"/></marker>
+  </defs>
+  <!-- clients -->
+  <rect x="10" y="20" width="100" height="36" rx="6" fill="#fff" stroke="#1b1f24"/><text x="60" y="42" text-anchor="middle">App web</text>
+  <rect x="10" y="70" width="100" height="36" rx="6" fill="#fff" stroke="#1b1f24"/><text x="60" y="92" text-anchor="middle">App mobile</text>
+  <!-- gateway -->
+  <rect x="160" y="40" width="110" height="50" rx="6" fill="#eaf1fc" stroke="#2f6fd6"/><text x="215" y="62" text-anchor="middle" font-weight="700">API Gateway</text><text x="215" y="78" text-anchor="middle" font-size="9">BFF</text>
+  <line x1="110" y1="38" x2="158" y2="58" stroke="#2f6fd6" stroke-width="2" marker-end="url(#r)"/>
+  <line x1="110" y1="88" x2="158" y2="74" stroke="#2f6fd6" stroke-width="2" marker-end="url(#r)"/>
+  <text x="128" y="125" fill="#2f6fd6" font-weight="700" font-size="10">REST</text>
+  <!-- grpc services -->
+  <rect x="330" y="10" width="110" height="34" rx="6" fill="#e6f5ef" stroke="#1a9a6b"/><text x="385" y="31" text-anchor="middle">Catalogue</text>
+  <rect x="330" y="54" width="110" height="34" rx="6" fill="#e6f5ef" stroke="#1a9a6b"/><text x="385" y="75" text-anchor="middle">Commandes</text>
+  <rect x="330" y="98" width="110" height="34" rx="6" fill="#e6f5ef" stroke="#1a9a6b"/><text x="385" y="119" text-anchor="middle">Stock</text>
+  <rect x="500" y="54" width="110" height="34" rx="6" fill="#e6f5ef" stroke="#1a9a6b"/><text x="555" y="75" text-anchor="middle">Paiement</text>
+  <line x1="270" y1="55" x2="328" y2="27" stroke="#1a9a6b" stroke-width="2" marker-end="url(#g)"/>
+  <line x1="270" y1="65" x2="328" y2="71" stroke="#1a9a6b" stroke-width="2" marker-end="url(#g)"/>
+  <line x1="385" y1="88" x2="385" y2="96" stroke="#1a9a6b" stroke-width="2" marker-end="url(#g)"/>
+  <line x1="440" y1="71" x2="498" y2="71" stroke="#1a9a6b" stroke-width="2" marker-end="url(#g)"/>
+  <text x="455" y="30" fill="#1a9a6b" font-weight="700" font-size="10">gRPC</text>
+  <!-- broker -->
+  <rect x="160" y="180" width="450" height="44" rx="8" fill="#fbeee6" stroke="#c4622d" stroke-width="2"/>
+  <text x="385" y="200" text-anchor="middle" font-weight="700">Kafka — topic « orders.events »</text>
+  <text x="385" y="215" text-anchor="middle" font-size="9.5">OrderCreated · OrderPaid · OrderShipped</text>
+  <line x1="555" y1="88" x2="555" y2="178" stroke="#c4622d" stroke-width="2" marker-end="url(#b)"/>
+  <text x="562" y="140" fill="#c4622d" font-weight="700" font-size="10">publie OrderPaid</text>
+  <!-- consumers -->
+  <rect x="160" y="270" width="95" height="40" rx="6" fill="#fff" stroke="#c4622d"/><text x="207" y="294" text-anchor="middle" font-size="10">Notifications</text>
+  <rect x="270" y="270" width="95" height="40" rx="6" fill="#fff" stroke="#c4622d"/><text x="317" y="294" text-anchor="middle" font-size="10">Logistique</text>
+  <rect x="380" y="270" width="95" height="40" rx="6" fill="#fff" stroke="#c4622d"/><text x="427" y="294" text-anchor="middle" font-size="10">Facturation</text>
+  <rect x="490" y="270" width="95" height="40" rx="6" fill="#fff" stroke="#c4622d"/><text x="537" y="294" text-anchor="middle" font-size="10">Analytics</text>
+  <line x1="207" y1="224" x2="207" y2="268" stroke="#c4622d" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="317" y1="224" x2="317" y2="268" stroke="#c4622d" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="427" y1="224" x2="427" y2="268" stroke="#c4622d" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="537" y1="224" x2="537" y2="268" stroke="#c4622d" stroke-width="2" marker-end="url(#b)"/>
+  <text x="20" y="200" font-size="10" fill="#5b6470">Asynchrone :</text>
+  <text x="20" y="214" font-size="10" fill="#5b6470">chaque service</text>
+  <text x="20" y="228" font-size="10" fill="#5b6470">réagit à son rythme</text>
+</svg>
+<figcaption>Figure 2 — REST à l'extérieur, gRPC entre services, broker pour les événements.</figcaption>
+</figure>
+
+<h3>Étape par étape</h3>
+<div class="table-wrap"><table>
+<tr><th style="width:4%">#</th><th style="width:36%">Action</th><th style="width:12%">Choix</th><th>Pourquoi</th></tr>
+<tr><td>1</td><td>Le client affiche la fiche produit et valide son panier</td><td><span class="pill rest">REST</span></td><td>Navigateur et mobile parlent HTTP/JSON nativement ; les fiches produit sont <b>mises en cache</b> sur un CDN.</td></tr>
+<tr><td>2</td><td>La gateway interroge Catalogue, Stock et Commandes</td><td><span class="pill grpc">gRPC</span></td><td>Appels internes nombreux et rapides, contrats typés entre équipes, appels parallèles sur une seule connexion HTTP/2.</td></tr>
+<tr><td>3</td><td>Commandes réserve le stock</td><td><span class="pill grpc">gRPC</span></td><td>On a <b>besoin de la réponse</b> immédiatement : s'il n'y a plus de stock, on refuse la commande. Deadline de 300 ms.</td></tr>
+<tr><td>4</td><td>Paiement débite la carte</td><td><span class="pill grpc">gRPC</span></td><td>Le client attend le résultat (accepté / refusé) à l'écran.</td></tr>
+<tr><td>5</td><td>Paiement publie <code>OrderPaid</code></td><td><span class="pill broker">Kafka</span></td><td>C'est un <b>fait</b>. Quatre services doivent réagir, aucun ne doit ralentir la réponse au client.</td></tr>
+<tr><td>6</td><td>E-mail, préparation colis, facture, tableau de bord</td><td><span class="pill broker">Kafka</span></td><td>Si le service e-mail est en panne 10 min, rien n'est perdu : il reprend à son offset. Ajouter un 5<sup>e</sup> consommateur (ex : fidélité) ne demande <b>aucune modification</b> du service Paiement.</td></tr>
+<tr><td>7</td><td>Le client suit sa livraison en temps réel</td><td><span class="pill grpc">gRPC</span> stream / SSE</td><td>Streaming serveur des changements de statut (via gRPC-Web ou SSE côté navigateur).</td></tr>
+</table></div>
+
+<div class="box"><b class="t">Que se passerait-il en tout-REST synchrone ?</b>Le service Paiement devrait appeler en série Notifications, Logistique, Facturation et Analytics. Le client attendrait la somme des 4 temps de réponse, et une panne du service e-mail <b>ferait échouer le paiement</b>. C'est l'anti-pattern du « monolithe distribué ».</div>
+
+<h2 id="s8">8. Autres cas concrets</h2>
+<div class="table-wrap"><table>
+<tr><th style="width:30%">Situation</th><th style="width:14%">Choix</th><th>Justification</th></tr>
+<tr><td>API publique pour des partenaires (ex : API de paiement type Stripe, API météo)</td><td><span class="pill rest">REST</span></td><td>Les développeurs externes doivent l'utiliser avec n'importe quel langage, sans outillage. Documentation OpenAPI, cache, versionnement par URL.</td></tr>
+<tr><td>Application mobile qui charge un profil utilisateur</td><td><span class="pill rest">REST</span></td><td>Simple, cache possible, outillage mature. gRPC est possible sur mobile si la bande passante est critique.</td></tr>
+<tr><td>50 microservices internes qui s'appellent des milliers de fois par seconde</td><td><span class="pill grpc">gRPC</span></td><td>Latence et CPU réduits, contrats partagés via un dépôt de <code>.proto</code>, génération de code. Utilisé par Google, Netflix, Uber, Dropbox.</td></tr>
+<tr><td>Service de Machine Learning (inférence) appelé par un backend</td><td><span class="pill grpc">gRPC</span></td><td>Payloads volumineux (tenseurs) sérialisés efficacement ; TensorFlow Serving et Triton exposent gRPC.</td></tr>
+<tr><td>Chat, jeu multijoueur, cotations boursières en direct</td><td><span class="pill grpc">gRPC</span> bidi</td><td>Streaming bidirectionnel sur une connexion persistante (WebSocket reste une alternative côté navigateur).</td></tr>
+<tr><td>Télémétrie IoT : 100 000 capteurs envoient une mesure par seconde</td><td><span class="pill broker">Broker</span></td><td>MQTT vers un broker (EMQX, Mosquitto) puis Kafka. Absorbe le volume, les consommateurs traitent à leur rythme.</td></tr>
+<tr><td>Génération de PDF, envoi d'e-mails, redimensionnement d'images</td><td><span class="pill broker">RabbitMQ / SQS</span></td><td>Work queue : N workers se partagent les tâches, retry automatique, dead-letter queue pour les échecs.</td></tr>
+<tr><td>Synchroniser une base de données vers un moteur de recherche</td><td><span class="pill broker">Kafka + CDC</span></td><td>Debezium capte chaque changement de la base (Change Data Capture) et le publie ; Elasticsearch consomme.</td></tr>
+<tr><td>Détection de fraude bancaire en temps réel</td><td><span class="pill broker">Kafka</span> + <span class="pill grpc">gRPC</span></td><td>Les transactions sont streamées dans Kafka pour analyse ; la décision bloquante (accepter/refuser) est un appel gRPC synchrone à faible latence.</td></tr>
+<tr><td>Mobile money / transferts entre opérateurs</td><td><span class="pill rest">REST</span> + <span class="pill broker">Broker</span></td><td>Les partenaires s'intègrent via REST ; le traitement interne (réconciliation, notifications SMS) passe par des files pour garantir qu'aucune transaction n'est perdue.</td></tr>
+</table></div>
+
+<h2 id="s9">9. Guide de décision et pièges courants</h2>
+<h3>9.1 Arbre de décision</h3>
+<figure>
+<svg viewBox="0 0 680 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial" font-size="11">
+  <defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b1f24"/></marker></defs>
+  <rect x="220" y="8" width="240" height="40" rx="6" fill="#f4f6f8" stroke="#1b1f24"/>
+  <text x="340" y="25" text-anchor="middle" font-weight="700">L'appelant a-t-il besoin</text><text x="340" y="40" text-anchor="middle" font-weight="700">de la réponse pour continuer ?</text>
+  <line x1="280" y1="48" x2="180" y2="88" stroke="#1b1f24" marker-end="url(#k)"/><text x="205" y="68" font-size="10">Oui</text>
+  <line x1="400" y1="48" x2="510" y2="88" stroke="#1b1f24" marker-end="url(#k)"/><text x="470" y="68" font-size="10">Non</text>
+  <rect x="60" y="90" width="240" height="40" rx="6" fill="#f4f6f8" stroke="#1b1f24"/>
+  <text x="180" y="107" text-anchor="middle" font-weight="700">Le client est-il externe</text><text x="180" y="122" text-anchor="middle" font-weight="700">(navigateur, partenaire) ?</text>
+  <rect x="420" y="90" width="200" height="40" rx="6" fill="#fff" stroke="#c4622d" stroke-width="2"/>
+  <text x="520" y="107" text-anchor="middle" font-weight="700" fill="#c4622d">BROKER</text><text x="520" y="122" text-anchor="middle" font-size="10">événements → Kafka · tâches → RabbitMQ</text>
+  <line x1="130" y1="130" x2="80" y2="168" stroke="#1b1f24" marker-end="url(#k)"/><text x="88" y="150" font-size="10">Oui</text>
+  <line x1="230" y1="130" x2="290" y2="168" stroke="#1b1f24" marker-end="url(#k)"/><text x="268" y="150" font-size="10">Non (interne)</text>
+  <rect x="10" y="170" width="150" height="40" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="2"/>
+  <text x="85" y="187" text-anchor="middle" font-weight="700" fill="#2f6fd6">REST</text><text x="85" y="202" text-anchor="middle" font-size="10">(ou GraphQL)</text>
+  <rect x="200" y="170" width="200" height="40" rx="6" fill="#f4f6f8" stroke="#1b1f24"/>
+  <text x="300" y="187" text-anchor="middle" font-weight="700">Volume élevé, latence critique</text><text x="300" y="202" text-anchor="middle" font-weight="700">ou streaming ?</text>
+  <line x1="400" y1="190" x2="448" y2="190" stroke="#1b1f24" marker-end="url(#k)"/><text x="412" y="183" font-size="10">Oui</text>
+  <rect x="450" y="170" width="100" height="40" rx="6" fill="#fff" stroke="#1a9a6b" stroke-width="2"/><text x="500" y="195" text-anchor="middle" font-weight="700" fill="#1a9a6b">gRPC</text>
+  <line x1="300" y1="210" x2="300" y2="226" stroke="#1b1f24"/><text x="308" y="224" font-size="10">Non</text>
+  <text x="300" y="242" text-anchor="middle" font-size="10.5">→ REST suffit (plus simple à opérer) ; gRPC si l'équipe le maîtrise déjà</text>
+</svg>
+<figcaption>Figure 3 — Commencer par la question du modèle (sync/async), puis du consommateur.</figcaption>
+</figure>
+
+<h3>9.2 Pièges courants</h3>
+<div class="table-wrap"><table>
+<tr><th style="width:28%">Piège</th><th>Conséquence et solution</th></tr>
+<tr><td>Chaînes d'appels synchrones longues</td><td>Latences additionnées et pannes en cascade. → <b>Timeouts/deadlines</b>, <b>circuit breaker</b>, et remplacer les étapes non bloquantes par des événements.</td></tr>
+<tr><td>Broker utilisé pour de la requête/réponse</td><td>Complexité (corrélation d'ID, files de réponse) pour un résultat plus lent qu'un appel direct. → Si on attend une réponse, préférer gRPC/REST.</td></tr>
+<tr><td>Consommateurs non idempotents</td><td>Les brokers garantissent en général « au moins une fois » : un message peut arriver deux fois → double e-mail, double débit. → Stocker l'ID du message déjà traité.</td></tr>
+<tr><td>Écrire en base puis publier l'événement</td><td>Si le service plante entre les deux, l'événement est perdu. → <b>Pattern Outbox</b> : écrire l'événement dans une table de la même transaction, puis un relais le publie.</td></tr>
+<tr><td>gRPC derrière un load balancer L4</td><td>Connexion HTTP/2 persistante → toute la charge sur une seule instance. → LB L7 (Envoy, Linkerd, Istio) ou équilibrage côté client.</td></tr>
+<tr><td>Modifier un champ Protobuf existant</td><td>Casse les clients. → Ne jamais réutiliser ni renuméroter un champ ; ajouter de nouveaux champs, marquer les anciens <code>reserved</code>.</td></tr>
+<tr><td>Choisir gRPC « parce que c'est plus rapide »</td><td>Si le goulot est la base de données, le gain est invisible et l'outillage plus lourd. → Mesurer d'abord.</td></tr>
+</table></div>
+
+<div class=""><h3>9.3 En une phrase</h3>
+<div class="box rest"><b class="t rest">REST</b>pour parler au <b>monde extérieur</b> : simple, universel, cacheable.</div>
+<div class="box grpc"><b class="t grpc">gRPC</b>pour que les services <b>internes</b> se parlent vite, avec des contrats stricts et du streaming.</div>
+<div class="box broker"><b class="t broker">Broker</b>pour <b>annoncer ce qui s'est passé</b> et laisser chaque service réagir à son rythme, sans couplage.</div>
+<p class="small" style="margin-top:14px">Les architectures modernes combinent les trois : REST en façade, gRPC au cœur, événements entre les domaines.</p></div>
+
+
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="in">
+      <span>© 2026 Khadim SECK · Développeur Backend Senior</span>
+      <span><a href="../../">← Retour au blog</a> · <a href="mailto:seckhadime2@gmail.com">seckhadime2@gmail.com</a></span>
+    </div>
+  </footer>
+</body>
+</html>

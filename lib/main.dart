@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:url_launcher/link.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'content.dart';
@@ -36,6 +37,10 @@ class PortfolioApp extends StatelessWidget {
     );
   }
 }
+
+/// The static blog served next to the app (web/blog/ → /portoflio/blog/).
+/// Absolute, so the link leaves the Flutter app instead of becoming a route.
+final Uri blogUri = Uri.base.resolve('blog/');
 
 enum NavSection { about, skills, experience, education, projects, contact }
 
@@ -239,6 +244,19 @@ class _Header extends StatelessWidget {
                       child:
                           Text(s.label, style: const TextStyle(fontSize: 14)),
                     ),
+                  Link(
+                    uri: blogUri,
+                    target: LinkTarget.self,
+                    builder: (context, follow) => TextButton(
+                      onPressed: follow,
+                      style: TextButton.styleFrom(
+                        foregroundColor: p.body,
+                        minimumSize: const Size(48, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      child: const Text('Blog', style: TextStyle(fontSize: 14)),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   FilledButton(
                     onPressed: () => onNavigate(NavSection.contact),
@@ -295,6 +313,23 @@ class _Header extends StatelessWidget {
                   );
                 },
               ),
+            Link(
+              uri: blogUri,
+              target: LinkTarget.self,
+              builder: (context, follow) => ListTile(
+                minTileHeight: 52,
+                leading: Icon(Icons.article_outlined, color: p.primary),
+                title: Text(
+                  'Blog',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: p.ink,
+                  ),
+                ),
+                onTap: follow,
+              ),
+            ),
             const SizedBox(height: 12),
           ],
         ),

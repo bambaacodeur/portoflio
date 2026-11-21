@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "rest-grpc-broker",
+    "title": "REST, gRPC et Message Broker : comment choisir ?",
+    "summary": "Synchrone ou asynchrone, latence, débit, taille des messages : une comparaison concrète avec des exemples Java Spring Boot 3 et le cas d'une plateforme e-commerce.",
+    "date": "2026-11-21",
+    "readingTime": "15 min",
+    "tags": ["Architecture", "Spring Boot", "gRPC", "Kafka", "Microservices"],
+    "draft": false
+  }
+]
