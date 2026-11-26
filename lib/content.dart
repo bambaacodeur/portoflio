@@ -48,8 +48,17 @@ const List<SkillGroup> skillGroups = [
     'Microservices',
     'REST APIs',
     'Kafka',
+    'Resilience4j',
     'Keycloak',
     'Apigee',
+  ]),
+  SkillGroup('Payments & APIs', Icons.payments, [
+    'Orange Money',
+    'Wave',
+    'Mobile money',
+    'OpenAPI',
+    'TM Forum APIs',
+    'WSO2 APIM',
   ]),
   SkillGroup('Data & Search', Icons.storage, [
     'PostgreSQL',
@@ -63,9 +72,18 @@ const List<SkillGroup> skillGroups = [
     'Docker',
     'OpenShift',
     'Jenkins',
+    'SonarQube',
     'Bitbucket Pipelines',
     'AWS',
     'Maven',
+  ]),
+  SkillGroup('AI & Interoperability', Icons.psychology, [
+    'Spring AI',
+    'RAG',
+    'Ollama',
+    'pgvector',
+    'FHIR R4',
+    'HL7 / IHE',
   ]),
 ];
 
@@ -114,8 +132,10 @@ const List<Experience> experiences = [
         'Design and development of the SI Médical platform (hospital information system) and of health-data interoperability services, in a microservices architecture.',
     bullets: [
       'Spring Boot microservices for billing, settlement, patients, medical records, products / medical acts and fees.',
-      'Mobile payments (Wave, Orange Money) and insurance / third-party payer flows (ICAMO, Eyassur, Passport).',
+      'Mobile-money payments (Wave, Orange Money): payment initiation from billing and the cashier, Kafka-driven status updates (PENDING, COMPLETED, FAILED, REFUNDED), server-side status check through a token on the return page, API exposed through WSO2 APIM.',
+      'Insurance / third-party payer flows (ICAMO, Eyassur, Passport).',
       'FHIR R4 interoperability API (YONEWI) integrated with OpenIMIS, with Elasticsearch indexing and Redis cache.',
+      'National health interoperability for the CISIS framework: FHIR R4 profiles and IHE transactions (PIX/PIXm, PDQm, MHD, QEDm) for the shared patient record (DPUP).',
       'Event-driven data migration platform (Télémigration) between SIMedical, Eyassur and Passport over Kafka.',
       'Contribution to EYONE Framework, shared Spring Boot starters (Kafka, Elasticsearch, Redis, MinIO, WebClient, JOLT, security).',
       'Frontend features on the Angular application and CI/CD with Jenkins, Bitbucket Pipelines and Docker.',
@@ -141,11 +161,16 @@ const List<Experience> experiences = [
         'Development and enhancement of Java backend applications and microservices within an SOA architecture.',
     bullets: [
       'Level 3 maintenance and technical support, incident resolution and production debugging.',
-      'Design and exposure of APIs for Orange B2C/B2B applications (Orange Money, Maxit, Orange & Moi, Kaabu…), internal applications (HR SelfCare) and partner systems.',
+      '15+ JHipster / Spring Boot microservices behind the Orange Money and Maxit platforms: wallet, cash-in / cash-out, P2P and international transfers, merchant and bill payment, cards and banking.',
+      'Design and exposure of APIs for Orange B2C/B2B applications (Orange Money, Maxit, Orange & Moi, Kaabu…), internal applications (HR SelfCare) and partner systems, contract-first with OpenAPI and TM Forum-aligned resources (Product Ordering, Product Catalog, Service Ordering, Service Inventory).',
+      'Tango SDK: internal Spring Boot starter (Java 21) wrapping the Orange Money transactional core: P2P, cash-in / cash-out, merchant payment, PinPad, transaction correction and refund.',
+      'Resilience and performance: Resilience4j circuit breakers, Redis distributed locks and cache, Elasticsearch transaction history and search, SMS notifications with retry.',
+      'Centralised multi-environment configuration (dev, preprod, prod) and Keycloak realms; Jenkins CI/CD with SonarQube quality gates.',
       'Collaboration with software architects to implement new interfaces.',
       'Unit, integration and regression tests, applying API development best practices.',
       'Agile/Scrum and SAFe, with strong involvement in continuous delivery.',
       'Distributed architectures: Kafka (streaming), Elastic & ELK (data historisation, monitoring and log analysis).',
+      'RAG proof of concept on the OpenAPI documentation of the APIs (Spring AI, Ollama, pgvector, Bedrock).',
     ],
     highlights: [
       Highlight(
@@ -195,6 +220,7 @@ const List<Experience> experiences = [
         responsibilities: [
           'Designed and developed backend APIs for the full credit request and validation workflow.',
           'Integrated authorization and customer consent flows in the Orange Money ecosystem.',
+          'Also built the banking APIs around it: OTP, savings, statements and customer registration.',
           'Worked with architects and security teams on banking and regulatory compliance.',
           'Unit, integration and regression tests; CI/CD and monitoring on OpenShift.',
         ],
@@ -217,6 +243,9 @@ const List<Experience> experiences = [
       'Kafka',
       'Elasticsearch',
       'Redis',
+      'Resilience4j',
+      'OpenAPI',
+      'Keycloak',
       'OpenShift',
       'Apigee',
       'Maven',
@@ -371,11 +400,27 @@ const List<Project> projects = [
     tags: ['Java 21', 'Spring Boot', 'Spring Cloud', 'Keycloak', 'Apigee'],
   ),
   Project(
+    title: 'Tango SDK',
+    context: 'SONATEL ORANGE · 2024 – 2025',
+    icon: Icons.extension,
+    description:
+        'Internal Spring Boot starter used by the API teams to integrate the Orange Money transactional core: P2P, cash-in / cash-out, merchant payment, PinPad, transaction correction and refund, with a demo app and Postman collection.',
+    tags: ['Java 21', 'Spring Boot 3', 'Maven', 'SonarQube', 'Jenkins'],
+  ),
+  Project(
+    title: 'RAG on API documentation',
+    context: 'SONATEL ORANGE · 2024 – 2025',
+    icon: Icons.smart_toy,
+    description:
+        'Proof of concept of a retrieval-augmented assistant answering questions on the OpenAPI documentation of the Orange APIs, with local and cloud models.',
+    tags: ['Spring AI', 'Ollama', 'pgvector', 'Bedrock', 'Docker'],
+  ),
+  Project(
     title: 'Docubase',
     context: 'SONATEL ORANGE · 2023',
     icon: Icons.folder_copy,
     description:
-        'Centralized document management and indexing system unifying the document repositories of the Orange ecosystem: secure search, upload and download APIs.',
+        'Centralized document management and indexing system unifying the document repositories of the Orange ecosystem: secure search, upload and download APIs, with optical character recognition (OCR).',
     tags: ['JHipster', 'Spring Cloud', 'Keycloak', 'Apigee', 'Jenkins'],
   ),
   Project(
@@ -393,6 +438,14 @@ const List<Project> projects = [
     description:
         'Study and development of a web GIS for the OMVG to visualise and manage geographic data on interactive maps.',
     tags: ['Django', 'PostgreSQL', 'Leaflet', 'QGIS'],
+  ),
+  Project(
+    title: 'Gandoo – HR Chatbot',
+    context: 'Personal project',
+    icon: Icons.support_agent,
+    description:
+        'Generative-AI chatbot (LLM + Spring AI) that supports HR questions and the onboarding of new hires.',
+    tags: ['Spring AI', 'LLM', 'Java', 'Spring Boot'],
   ),
   Project(
     title: 'Carpooling',
