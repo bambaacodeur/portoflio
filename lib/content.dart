@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
 
-/// All portfolio content lives here, separate from layout.
+import 'content_fr.dart';
+import 'i18n.dart';
+
+/// All portfolio content lives here, separate from layout. English is
+/// below; the French version is in content_fr.dart, with the same order.
+/// Read it through these accessors so it follows the chosen language.
+
+String headline(BuildContext c) => c.isFr ? headlineFr : headlineEn;
+List<String> aboutParagraphs(BuildContext c) =>
+    c.isFr ? aboutParagraphsFr : aboutParagraphsEn;
+List<SkillGroup> skillGroups(BuildContext c) =>
+    c.isFr ? skillGroupsFr : skillGroupsEn;
+List<Experience> experiences(BuildContext c) =>
+    c.isFr ? experiencesFr : experiencesEn;
+List<Education> education(BuildContext c) => c.isFr ? educationFr : educationEn;
+List<Project> projects(BuildContext c) => c.isFr ? projectsFr : projectsEn;
 
 const String fullName = 'Khadim SECK';
-const String headline =
+const String headlineEn =
     'Software Engineer | Fullstack Java Developer | Senior AI Scientist (Geek)';
 const String email = 'seckhadime2@gmail.com';
 const String phoneDisplay = '+221 77 123 76 80';
@@ -20,7 +35,7 @@ int get yearsOfExperience {
   return years;
 }
 
-const List<String> aboutParagraphs = [
+const List<String> aboutParagraphsEn = [
   'Passionate about technology from a young age, I am a software engineer specialised in Java backends and fullstack web and mobile applications, from mobile money and banking to healthcare information systems.',
   'My mission is to transform complex ideas into elegant and high-performing digital solutions. I firmly believe that technology should serve humanity and enhance our daily lives.',
 ];
@@ -32,7 +47,7 @@ class SkillGroup {
   final List<String> skills;
 }
 
-const List<SkillGroup> skillGroups = [
+const List<SkillGroup> skillGroupsEn = [
   SkillGroup('Languages & Frontend', Icons.web, [
     'Java',
     'Python',
@@ -123,7 +138,7 @@ class Experience {
   final List<String> tags;
 }
 
-const List<Experience> experiences = [
+const List<Experience> experiencesEn = [
   Experience(
     period: 'November 2025 – Present',
     role: 'Backend Java / Fullstack Developer',
@@ -294,7 +309,7 @@ class Education {
   final String text;
 }
 
-const List<Education> education = [
+const List<Education> educationEn = [
   Education(
     Icons.school,
     'Master’s Degree in Software Engineering',
@@ -326,7 +341,7 @@ class Project {
   final List<String> tags;
 }
 
-const List<Project> projects = [
+const List<Project> projectsEn = [
   Project(
     title: 'SI Médical – Hospital Information System',
     context: 'EYONE SANTÉ · 2025 – Present',

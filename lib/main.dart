@@ -1,16 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/semantics.dart';
 import 'package:url_launcher/link.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'content.dart';
+import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await loadThemeMode();
+  await Future.wait([loadThemeMode(), loadLang()]);
   // Flutter web draws on a canvas; build the semantics tree up front so
   // screen readers see the page without a hidden "Enable accessibility" click.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
@@ -24,14 +26,19 @@ class PortfolioApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeMode,
-      builder: (context, mode, _) => MaterialApp(
-        title: '$fullName – Fullstack Java Developer',
+    return ListenableBuilder(
+      listenable: Listenable.merge([themeMode, appLang]),
+      builder: (context, _) => MaterialApp(
+        title: appLang.value == Lang.fr
+            ? '$fullName – Développeur Fullstack Java'
+            : '$fullName – Fullstack Java Developer',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
-        themeMode: mode,
+        themeMode: themeMode.value,
+        locale: appLang.value.locale,
+        supportedLocales: [for (final l in Lang.values) l.locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const PortfolioPage(),
       ),
     );
@@ -45,12 +52,12 @@ final Uri blogUri = Uri.base.resolve('blog/');
 enum NavSection { about, skills, experience, education, projects, contact }
 
 extension on NavSection {
-  String get label => switch (this) {
-        NavSection.about => 'About',
-        NavSection.skills => 'Skills',
-        NavSection.experience => 'Experience',
-        NavSection.education => 'Education',
-        NavSection.projects => 'Projects',
+  String label(BuildContext c) => switch (this) {
+        NavSection.about => c.tr('About', 'À propos'),
+        NavSection.skills => c.tr('Skills', 'Compétences'),
+        NavSection.experience => c.tr('Experience', 'Expérience'),
+        NavSection.education => c.tr('Education', 'Formation'),
+        NavSection.projects => c.tr('Projects', 'Projets'),
         NavSection.contact => 'Contact',
       };
 
@@ -180,7 +187,7 @@ class _PortfolioPageState extends State<PortfolioPage>
         curve: Curves.easeOutCubic,
         child: FloatingActionButton(
           onPressed: _showToTop ? _toTop : null,
-          tooltip: 'Back to top',
+          tooltip: context.tr('Back to top', 'Retour en haut'),
           backgroundColor: p.primary,
           foregroundColor: p.background,
           child: const Icon(Icons.keyboard_arrow_up, size: 30),
@@ -200,6 +207,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final mobile = isMobileWidth(context);
+    // The full link row needs about 1100px in French; below that the
+    // links move into the menu so nothing is squeezed or clipped.
+    final menuOnly = MediaQuery.sizeOf(context).width < 1180;
     return Material(
       color: p.background,
       elevation: 0,
@@ -229,9 +239,10 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
+                const _LangToggle(),
                 const _ThemeToggle(),
-                SizedBox(width: mobile ? 0 : 8),
-                if (!mobile) ...[
+                SizedBox(width: menuOnly ? 0 : 8),
+                if (!menuOnly) ...[
                   for (final s in NavSection.values
                       .where((s) => s != NavSection.contact))
                     TextButton(
@@ -241,8 +252,8 @@ class _Header extends StatelessWidget {
                         minimumSize: const Size(48, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
-                      child:
-                          Text(s.label, style: const TextStyle(fontSize: 14)),
+                      child: Text(s.label(context),
+                          style: const TextStyle(fontSize: 14)),
                     ),
                   Link(
                     uri: blogUri,
@@ -270,7 +281,7 @@ class _Header extends StatelessWidget {
                   ),
                 ] else
                   IconButton(
-                    tooltip: 'Open menu',
+                    tooltip: context.tr('Open menu', 'Ouvrir le menu'),
                     icon: Icon(Icons.menu, color: p.ink),
                     iconSize: 28,
                     onPressed: () => _showMenu(context),
@@ -298,7 +309,7 @@ class _Header extends StatelessWidget {
                 minTileHeight: 52,
                 leading: Icon(s.icon, color: p.primary),
                 title: Text(
-                  s.label,
+                  s.label(context),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -338,6 +349,41 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// FR / EN switch. Shows the language you would switch to, written in that
+/// language, so a visitor who cannot read the current one still finds it.
+class _LangToggle extends StatelessWidget {
+  const _LangToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final fr = context.isFr;
+    return Semantics(
+      excludeSemantics: true,
+      button: true,
+      label: fr ? 'Switch to English' : 'Passer en français',
+      onTap: toggleLang,
+      child: Tooltip(
+        message: fr ? 'Switch to English' : 'Passer en français',
+        child: TextButton(
+          onPressed: toggleLang,
+          style: TextButton.styleFrom(
+            foregroundColor: p.ink,
+            minimumSize: const Size(44, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            textStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+            ),
+          ),
+          child: Text(fr ? 'EN' : 'FR'),
+        ),
+      ),
+    );
+  }
+}
+
 class _ThemeToggle extends StatelessWidget {
   const _ThemeToggle();
 
@@ -345,10 +391,12 @@ class _ThemeToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    final label = isDark
+        ? context.tr('Switch to light mode', 'Passer en mode clair')
+        : context.tr('Switch to dark mode', 'Passer en mode sombre');
     return Semantics(
       toggled: isDark,
-      label: 'Dark mode',
+      label: context.tr('Dark mode', 'Mode sombre'),
       child: IconButton(
         tooltip: label,
         onPressed: () => toggleThemeMode(context),
@@ -427,7 +475,8 @@ class _Hero extends StatelessWidget {
                     'assets/images/khadim.webp',
                     fit: BoxFit.cover,
                     alignment: const Alignment(0, -0.55),
-                    semanticLabel: 'Portrait of $fullName',
+                    semanticLabel: context.tr(
+                        'Portrait of $fullName', 'Portrait de $fullName'),
                   ),
                 ),
               ),
@@ -461,7 +510,7 @@ class _Hero extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      headline,
+                      headline(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: mobile ? 16 : 19,
@@ -484,7 +533,8 @@ class _Hero extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ).copyWith(side: focusOutline(p.onHeroAction)),
-                      child: const Text("Let's talk together"),
+                      child: Text(context.tr(
+                          "Let's talk together", 'Discutons ensemble')),
                     ),
                   ],
                 ),
@@ -527,8 +577,10 @@ class _SocialRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         button(Icons.code, 'GitHub', githubUrl),
-        button(Icons.mail_outline, 'Email $email', 'mailto:$email'),
-        button(Icons.phone_outlined, 'Call $phoneDisplay', phoneUri),
+        button(Icons.mail_outline, '${context.tr('Email', 'E-mail')} $email',
+            'mailto:$email'),
+        button(Icons.phone_outlined,
+            '${context.tr('Call', 'Appeler le')} $phoneDisplay', phoneUri),
       ],
     );
   }
@@ -551,7 +603,7 @@ class _AboutSection extends StatelessWidget {
           header: true,
           headingLevel: 2,
           child: Text(
-            'About me',
+            context.tr('About me', 'À propos de moi'),
             style: TextStyle(
               fontSize: mobile ? 30 : 38,
               fontWeight: FontWeight.w700,
@@ -561,7 +613,7 @@ class _AboutSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        for (final para in aboutParagraphs) ...[
+        for (final para in aboutParagraphs(context)) ...[
           Text(
             para,
             style: TextStyle(fontSize: 17, height: 1.7, color: p.body),
@@ -569,7 +621,10 @@ class _AboutSection extends StatelessWidget {
           const SizedBox(height: 16),
         ],
         const SizedBox(height: 8),
-        _Fact(value: '$yearsOfExperience+', label: 'years of experience'),
+        _Fact(
+          value: '$yearsOfExperience+',
+          label: context.tr('years of experience', 'ans d’expérience'),
+        ),
       ],
     );
 
@@ -580,7 +635,10 @@ class _AboutSection extends StatelessWidget {
         child: Image.asset(
           'assets/images/kh-bio.webp',
           fit: BoxFit.cover,
-          semanticLabel: '$fullName working at his desk',
+          semanticLabel: context.tr(
+            '$fullName working at his desk',
+            '$fullName travaillant à son bureau',
+          ),
         ),
       ),
     );
@@ -653,12 +711,13 @@ class _SkillsSection extends StatelessWidget {
     final columns = width < 768 ? 1 : 2;
     return Section(
       alt: true,
-      title: 'Skills',
-      subtitle: 'Technologies and tools I work with',
+      title: context.tr('Skills', 'Compétences'),
+      subtitle: context.tr('Technologies and tools I work with',
+          'Les technologies et outils que j’utilise'),
       child: EqualHeightGrid(
         columns: columns,
         children: [
-          for (final (i, g) in skillGroups.indexed)
+          for (final (i, g) in skillGroups(context).indexed)
             Reveal(
               delay: Duration(milliseconds: (i % columns) * 80),
               child: Panel(
@@ -717,13 +776,15 @@ class _ExperienceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Section(
-      title: 'Professional experience',
-      subtitle: 'My professional journey',
+      title:
+          context.tr('Professional experience', 'Expérience professionnelle'),
+      subtitle:
+          context.tr('My professional journey', 'Mon parcours professionnel'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 880),
         child: Column(
           children: [
-            for (final (i, e) in experiences.indexed) ...[
+            for (final (i, e) in experiences(context).indexed) ...[
               if (i > 0) const SizedBox(height: 24),
               Reveal(child: _ExperienceCard(e)),
             ],
@@ -827,7 +888,8 @@ class _Highlights extends StatelessWidget {
           iconColor: p.primary,
           collapsedIconColor: p.primary,
           title: Text(
-            'Key projects (${items.length})',
+            context.tr('Key projects (${items.length})',
+                'Projets clés (${items.length})'),
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -877,11 +939,11 @@ class _HighlightBody extends StatelessWidget {
         Text(h.context,
             style: TextStyle(fontSize: 14.5, height: 1.65, color: p.body)),
         const SizedBox(height: 14),
-        Text('Role', style: label()),
+        Text(context.tr('Role', 'Rôle'), style: label()),
         const SizedBox(height: 8),
         BulletList(h.responsibilities, fontSize: 14.5),
         const SizedBox(height: 6),
-        Text('Results', style: label()),
+        Text(context.tr('Results', 'Résultats'), style: label()),
         const SizedBox(height: 8),
         BulletList(h.results, fontSize: 14.5),
         const SizedBox(height: 6),
@@ -905,12 +967,12 @@ class _EducationSection extends StatelessWidget {
     final mobile = isMobileWidth(context);
     return Section(
       alt: true,
-      title: 'Education',
-      subtitle: 'My academic background',
+      title: context.tr('Education', 'Formation'),
+      subtitle: context.tr('My academic background', 'Mon parcours académique'),
       child: EqualHeightGrid(
         columns: mobile ? 1 : 2,
         children: [
-          for (final ed in education)
+          for (final ed in education(context))
             Reveal(
               child: Panel(
                 padding: const EdgeInsets.all(28),
@@ -968,12 +1030,13 @@ class _ProjectsSection extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final columns = width < 768 ? 1 : (width < 1100 ? 2 : 3);
     return Section(
-      title: 'Projects',
-      subtitle: 'Systems I designed and built',
+      title: context.tr('Projects', 'Projets'),
+      subtitle: context.tr('Systems I designed and built',
+          'Les systèmes que j’ai conçus et développés'),
       child: EqualHeightGrid(
         columns: columns,
         children: [
-          for (final (i, pr) in projects.indexed)
+          for (final (i, pr) in projects(context).indexed)
             Reveal(
               delay: Duration(milliseconds: (i % columns) * 80),
               child: _ProjectCard(pr),
@@ -1072,7 +1135,7 @@ class _ContactSection extends StatelessWidget {
               header: true,
               headingLevel: 2,
               child: Text(
-                "Let's work together",
+                context.tr("Let's work together", 'Travaillons ensemble'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: mobile ? 32 : 42,
@@ -1084,7 +1147,10 @@ class _ContactSection extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Have a backend, an API or a platform to build? Write to me.',
+              context.tr(
+                'Have a backend, an API or a platform to build? Write to me.',
+                'Un backend, une API ou une plateforme à construire ? Écrivez-moi.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, height: 1.5, color: p.onHeroMuted),
             ),
@@ -1189,7 +1255,10 @@ class _Footer extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          "Let's create exceptional digital experiences together.",
+          context.tr(
+            "Let's create exceptional digital experiences together.",
+            'Créons ensemble des expériences numériques exceptionnelles.',
+          ),
           textAlign: mobile ? TextAlign.center : TextAlign.start,
           style: TextStyle(fontSize: 14, height: 1.5, color: p.footerMuted),
         ),
@@ -1203,7 +1272,7 @@ class _Footer extends StatelessWidget {
       children: [
         heading('Navigation'),
         for (final s in NavSection.values.where((s) => s != NavSection.contact))
-          link(s.label, () => onNavigate(s)),
+          link(s.label(context), () => onNavigate(s)),
       ],
     );
 
@@ -1255,7 +1324,8 @@ class _Footer extends StatelessWidget {
               Divider(color: p.footerMuted.withValues(alpha: 0.25)),
               const SizedBox(height: 20),
               Text(
-                '© ${DateTime.now().year} $fullName. All rights reserved.',
+                '© ${DateTime.now().year} $fullName. '
+                '${context.tr('All rights reserved.', 'Tous droits réservés.')}',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: p.footerMuted),
               ),
