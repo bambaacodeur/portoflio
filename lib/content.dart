@@ -146,6 +146,7 @@ const List<Experience> experiencesEn = [
     summary:
         'Design and development of the SI Médical platform (hospital information system) and of health-data interoperability services, in a microservices architecture.',
     bullets: [
+      'Electronic Patient Record (DPI, Dossier Patient Informatisé) of the State of Senegal: development and evolution of the backend services for the Ministry of Health (MSAS).',
       'Spring Boot microservices for billing, settlement, patients, medical records, products / medical acts and fees.',
       'Mobile-money payments (Wave, Orange Money): payment initiation from billing and the cashier, Kafka-driven status updates (PENDING, COMPLETED, FAILED, REFUNDED), server-side status check through a token on the return page, API exposed through WSO2 APIM.',
       'Insurance / third-party payer flows (ICAMO, Eyassur, Passport).',
@@ -154,6 +155,28 @@ const List<Experience> experiencesEn = [
       'Event-driven data migration platform (Télémigration) between SIMedical, Eyassur and Passport over Kafka.',
       'Contribution to EYONE Framework, shared Spring Boot starters (Kafka, Elasticsearch, Redis, MinIO, WebClient, JOLT, security).',
       'Frontend features on the Angular application and CI/CD with Jenkins, Bitbucket Pipelines and Docker.',
+    ],
+    highlights: [
+      Highlight(
+        title:
+            'DPI – Electronic Patient Record of the State of Senegal (Dossier Patient Informatisé)',
+        period: '2025 – Present',
+        context:
+            'Electronic patient record of the State of Senegal, for the Ministry of Health (MSAS), built on the SI Médical microservices: administration, patients, medical records, products and medical acts, billing and settlement.',
+        responsibilities: [
+          'Designed paginated and searchable APIs for the main lists: doctors, organisations, medical acts and price conventions.',
+          'Migrated patient record files from the shared drive to MinIO object storage, with metadata and presigned URLs.',
+          'Developed stock features: stock positions by warehouse, alert thresholds, PDF and Excel exports.',
+          'Published billing and settlement events asynchronously through Kafka for reporting.',
+          'Fixed and optimised production services, including thread-safe date and number formatting.',
+        ],
+        stack: 'Java · Spring Boot · PostgreSQL · Kafka · MinIO · WSO2 APIM',
+        results: [
+          'Lighter responses and faster screens at peak hours.',
+          'New patient files stored in object storage instead of a shared drive.',
+          'Stock tracking by warehouse, with ready-to-use exports.',
+        ],
+      ),
     ],
     tags: [
       'Java 21',

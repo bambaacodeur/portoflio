@@ -76,6 +76,7 @@ const List<Experience> experiencesFr = [
     summary:
         'Conception et développement de la plateforme SI Médical (système d’information hospitalier) et des services d’interopérabilité des données de santé, dans une architecture microservices.',
     bullets: [
+      'Dossier Patient Informatisé (DPI) de l’État du Sénégal : développement et évolution des services backend pour le ministère de la Santé (MSAS).',
       'Microservices Spring Boot pour la facturation, le règlement, les patients, les dossiers médicaux, les produits / actes médicaux et les honoraires.',
       'Paiements mobile money (Wave, Orange Money) : initiation du paiement depuis la facturation et la caisse, mise à jour des statuts via Kafka (PENDING, COMPLETED, FAILED, REFUNDED), vérification du statut côté serveur par jeton sur la page de retour, API exposée via WSO2 APIM.',
       'Parcours assurance / tiers payant (ICAMO, Eyassur, Passport).',
@@ -84,6 +85,27 @@ const List<Experience> experiencesFr = [
       'Plateforme événementielle de migration de données (Télémigration) entre SIMedical, Eyassur et Passport via Kafka.',
       'Contribution à EYONE Framework, des starters Spring Boot partagés (Kafka, Elasticsearch, Redis, MinIO, WebClient, JOLT, sécurité).',
       'Fonctionnalités frontend sur l’application Angular et CI/CD avec Jenkins, Bitbucket Pipelines et Docker.',
+    ],
+    highlights: [
+      Highlight(
+        title: 'DPI – Dossier Patient Informatisé de l’État du Sénégal',
+        period: '2025 – Aujourd’hui',
+        context:
+            'Dossier patient informatisé de l’État du Sénégal, pour le ministère de la Santé (MSAS), construit sur les microservices SI Médical : administration, patients, dossiers médicaux, produits et actes médicaux, facturation et règlement.',
+        responsibilities: [
+          'Conception d’API paginées avec recherche pour les principales listes : médecins, organismes, actes médicaux et conventions de prix.',
+          'Migration des fichiers du dossier patient du disque partagé vers le stockage objet MinIO, avec métadonnées et URL présignées.',
+          'Développement de la gestion des stocks : positions par entrepôt, seuils d’alerte, exports PDF et Excel.',
+          'Publication asynchrone des événements de facturation et de règlement via Kafka pour le reporting.',
+          'Correction et optimisation des services en production, dont le formatage thread-safe des dates et des nombres.',
+        ],
+        stack: 'Java · Spring Boot · PostgreSQL · Kafka · MinIO · WSO2 APIM',
+        results: [
+          'Réponses plus légères et écrans plus rapides aux heures de pointe.',
+          'Nouveaux fichiers patients enregistrés sur un stockage objet plutôt que sur un disque partagé.',
+          'Suivi des stocks par entrepôt, avec des exports prêts à l’emploi.',
+        ],
+      ),
     ],
     tags: [
       'Java 21',
