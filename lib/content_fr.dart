@@ -72,7 +72,7 @@ const List<Experience> experiencesFr = [
   Experience(
     period: 'Novembre 2025 – Aujourd’hui',
     role: 'Développeur Backend Java / Fullstack',
-    company: 'EYONE SANTÉ',
+    company: 'EYONE MEDICAL',
     summary:
         'Conception et développement de la plateforme SI Médical (système d’information hospitalier) et des services d’interopérabilité des données de santé, dans une architecture microservices.',
     bullets: [
@@ -266,7 +266,7 @@ const List<Education> educationFr = [
 const List<Project> projectsFr = [
   Project(
     title: 'SI Médical – Système d’information hospitalier',
-    context: 'EYONE SANTÉ · 2025 – Aujourd’hui',
+    context: 'EYONE MEDICAL · 2025 – Aujourd’hui',
     icon: Icons.local_hospital,
     description:
         'Plateforme microservices pour cliniques et hôpitaux : patients, dossiers médicaux, actes et produits médicaux, facturation, règlement, honoraires et gestion du tiers payant (assurances), avec paiements Wave / Orange Money.',
@@ -274,7 +274,7 @@ const List<Project> projectsFr = [
   ),
   Project(
     title: 'YONEWI – API d’interopérabilité FHIR',
-    context: 'EYONE SANTÉ · 2025 – Aujourd’hui',
+    context: 'EYONE MEDICAL · 2025 – Aujourd’hui',
     icon: Icons.health_and_safety,
     description:
         'Service d’interopérabilité FHIR R4 pour l’assurance maladie (ICAMO), intégré à OpenIMIS : patients, régimes et contrats d’assurance, avec indexation Elasticsearch et cache Redis.',
@@ -282,7 +282,7 @@ const List<Project> projectsFr = [
   ),
   Project(
     title: 'EYONE Télémigration',
-    context: 'EYONE SANTÉ · 2026',
+    context: 'EYONE MEDICAL · 2026',
     icon: Icons.sync_alt,
     description:
         'Plateforme événementielle qui échange et migre les données médicales entre SIMedical, Eyassur (assurance) et Passport via des messages Kafka, exposée par des API REST sécurisées.',
@@ -290,7 +290,7 @@ const List<Project> projectsFr = [
   ),
   Project(
     title: 'EYONE Framework',
-    context: 'EYONE SANTÉ · 2026',
+    context: 'EYONE MEDICAL · 2026',
     icon: Icons.widgets,
     description:
         'Framework Java modulaire de starters Spring Boot réutilisables, partagés par tous les services médicaux : Kafka, Elasticsearch, Redis, MinIO, WebClient réactif, transformations JOLT, authentification et utilitaires.',
@@ -298,7 +298,7 @@ const List<Project> projectsFr = [
   ),
   Project(
     title: 'SI Médical ePayment',
-    context: 'EYONE SANTÉ · 2026',
+    context: 'EYONE MEDICAL · 2026',
     icon: Icons.payments,
     description:
         'Page publique de retour de paiement pour Wave et Orange Money : suivi du statut du paiement, thème par client (Eyone, MSAS, CBAO) et conception mobile d’abord, sans aucune étape de build.',
