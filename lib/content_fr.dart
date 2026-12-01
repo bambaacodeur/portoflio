@@ -92,13 +92,6 @@ const List<Experience> experiencesFr = [
         period: '2025 – Aujourd’hui',
         context:
             'Dossier patient informatisé de l’État du Sénégal, pour le ministère de la Santé (MSAS), construit sur les microservices SI Médical : administration, patients, dossiers médicaux, produits et actes médicaux, facturation et règlement.',
-        responsibilities: [
-          'Conception d’API paginées avec recherche pour les principales listes : médecins, organismes, actes médicaux et conventions de prix.',
-          'Migration des fichiers du dossier patient du disque partagé vers le stockage objet MinIO, avec métadonnées et URL présignées.',
-          'Développement de la gestion des stocks : positions par entrepôt, seuils d’alerte, exports PDF et Excel.',
-          'Publication asynchrone des événements de facturation et de règlement via Kafka pour le reporting.',
-          'Correction et optimisation des services en production, dont le formatage thread-safe des dates et des nombres.',
-        ],
         stack: 'Java · Spring Boot · PostgreSQL · Kafka · MinIO · WSO2 APIM',
         results: [
           'Réponses plus légères et écrans plus rapides aux heures de pointe.',

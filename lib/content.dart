@@ -107,7 +107,7 @@ class Highlight {
     required this.title,
     required this.period,
     required this.context,
-    required this.responsibilities,
+    this.responsibilities = const [],
     required this.stack,
     required this.results,
   });
@@ -163,13 +163,6 @@ const List<Experience> experiencesEn = [
         period: '2025 – Present',
         context:
             'Electronic patient record of the State of Senegal, for the Ministry of Health (MSAS), built on the SI Médical microservices: administration, patients, medical records, products and medical acts, billing and settlement.',
-        responsibilities: [
-          'Designed paginated and searchable APIs for the main lists: doctors, organisations, medical acts and price conventions.',
-          'Migrated patient record files from the shared drive to MinIO object storage, with metadata and presigned URLs.',
-          'Developed stock features: stock positions by warehouse, alert thresholds, PDF and Excel exports.',
-          'Published billing and settlement events asynchronously through Kafka for reporting.',
-          'Fixed and optimised production services, including thread-safe date and number formatting.',
-        ],
         stack: 'Java · Spring Boot · PostgreSQL · Kafka · MinIO · WSO2 APIM',
         results: [
           'Lighter responses and faster screens at peak hours.',
