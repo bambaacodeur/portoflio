@@ -109,7 +109,7 @@ class Highlight {
     required this.context,
     this.responsibilities = const [],
     required this.stack,
-    required this.results,
+    this.results = const [],
   });
   final String title;
   final String period;
@@ -168,6 +168,24 @@ const List<Experience> experiencesEn = [
           'Lighter responses and faster screens at peak hours.',
           'New patient files stored in object storage instead of a shared drive.',
           'Stock tracking by warehouse, with ready-to-use exports.',
+        ],
+      ),
+      Highlight(
+        title: 'CISIS – National health interoperability (DPUP)',
+        period: '2025 – Present',
+        context:
+            'National health interoperability under the CISIS framework: FHIR R4 profiles and IHE transactions (PIX/PIXm, PDQm, MHD, QEDm) for the shared patient record (DPUP, Dossier Patient Unique Partagé).',
+        stack: 'Java · Spring Boot · FHIR R4 · HL7 · IHE · HAPI FHIR',
+      ),
+      Highlight(
+        title: 'Connect-AMO – Compulsory health insurance (ICAMO)',
+        period: '2026',
+        context:
+            'Integration of SI Médical with Connect-AMO, the platform of ICAMO (compulsory health insurance in Senegal): insured patients are identified before a service is created, then the services, invoices and supporting documents are transmitted to the insurer.',
+        stack: 'Java · Spring Boot · FHIR R4 · OpenIMIS · Kafka · Angular',
+        results: [
+          'Insured patients identified before the service, including with their medical passport.',
+          'Patient Connect-AMO identifiers saved and reused for the next services.',
         ],
       ),
     ],
@@ -262,6 +280,20 @@ const List<Experience> experiencesEn = [
           'Fully automated workflow: scoring, authorization, consent, validation.',
           'Credit access for unbanked and underbanked users.',
         ],
+      ),
+      Highlight(
+        title: 'BNPL – Buy Now Pay Later for Orange Money',
+        period: '2024 – 2025',
+        context:
+            'Instant loan for Orange Money customers short on balance: eligible customers buy right away (Illimix and Illiflex bundles, bill payment, merchant payment) and pay back later. Available on USSD (#144#) and in the Max it app, with eligibility scoring by a partner and repayment by direct debit.',
+        responsibilities: [
+          'Developed the BNPL APIs exposed through API Management to USSD and Max it: customer subscription, offers, eligibility and loan request, validation and details.',
+          'Built the credit flows for each use case: Illimix and Illiflex bundles, bill payment and merchant payment.',
+          'Integrated repayment through direct-debit mandates (Autodebit): mandate creation and status, debit orders, early repayment and payment notifications.',
+          'Integrated the partner scoring and loan management platform, with callbacks for loan confirmation and payments.',
+        ],
+        stack:
+            'Java 21 · Spring Boot · Spring Cloud · Keycloak · Apigee · Postman',
       ),
     ],
     tags: [
@@ -424,7 +456,7 @@ const List<Project> projectsEn = [
   ),
   Project(
     title: 'Buy Now Pay Later',
-    context: 'SONATEL ORANGE · 2023 – 2025',
+    context: 'SONATEL ORANGE · 2024 – 2025',
     icon: Icons.shopping_cart_checkout,
     description:
         'Instant loan for Orange Money customers short on balance, so they can keep using Orange Money services right away (Illimix bundles, merchant payments, bill payments…) and pay back later.',

@@ -99,6 +99,24 @@ const List<Experience> experiencesFr = [
           'Suivi des stocks par entrepôt, avec des exports prêts à l’emploi.',
         ],
       ),
+      Highlight(
+        title: 'CISIS – Interopérabilité nationale en santé (DPUP)',
+        period: '2025 – Aujourd’hui',
+        context:
+            'Interopérabilité nationale en santé selon le cadre CISIS : profils FHIR R4 et transactions IHE (PIX/PIXm, PDQm, MHD, QEDm) pour le dossier patient unique partagé (DPUP).',
+        stack: 'Java · Spring Boot · FHIR R4 · HL7 · IHE · HAPI FHIR',
+      ),
+      Highlight(
+        title: 'Connect-AMO – Assurance maladie obligatoire (ICAMO)',
+        period: '2026',
+        context:
+            'Intégration du SI Médical à Connect-AMO, la plateforme de l’ICAMO (assurance maladie obligatoire au Sénégal) : l’assuré est identifié avant la création de la prestation, puis les prestations, factures et pièces justificatives sont transmises à l’assureur.',
+        stack: 'Java · Spring Boot · FHIR R4 · OpenIMIS · Kafka · Angular',
+        results: [
+          'Assurés identifiés avant la prestation, y compris avec leur passeport médical.',
+          'Identifiants Connect-AMO du patient enregistrés et réutilisés pour les prestations suivantes.',
+        ],
+      ),
     ],
     tags: [
       'Java 21',
@@ -192,6 +210,20 @@ const List<Experience> experiencesFr = [
           'Parcours entièrement automatisé : scoring, autorisation, consentement, validation.',
           'Accès au crédit pour les personnes non ou peu bancarisées.',
         ],
+      ),
+      Highlight(
+        title: 'BNPL – Buy Now Pay Later pour Orange Money',
+        period: '2024 – 2025',
+        context:
+            'Prêt instantané pour les clients Orange Money en manque de solde : les clients éligibles achètent tout de suite (forfaits Illimix et Illiflex, paiement de factures, paiement marchand) et remboursent plus tard. Disponible sur USSD (#144#) et dans l’application Max it, avec un scoring d’éligibilité par un partenaire et un remboursement par prélèvement automatique.',
+        responsibilities: [
+          'Développement des API BNPL exposées via l’API Management à l’USSD et à Max it : souscription du client, offres, éligibilité, demande, validation et détail du prêt.',
+          'Mise en place des parcours de crédit pour chaque cas d’usage : forfaits Illimix et Illiflex, paiement de factures et paiement marchand.',
+          'Intégration du remboursement par mandats de prélèvement (Autodebit) : création et statut du mandat, ordres de prélèvement, remboursement anticipé et notifications de paiement.',
+          'Intégration de la plateforme partenaire de scoring et de gestion des prêts, avec les callbacks de confirmation de prêt et de paiement.',
+        ],
+        stack:
+            'Java 21 · Spring Boot · Spring Cloud · Keycloak · Apigee · Postman',
       ),
     ],
     tags: [
@@ -330,7 +362,7 @@ const List<Project> projectsFr = [
   ),
   Project(
     title: 'Buy Now Pay Later',
-    context: 'SONATEL ORANGE · 2023 – 2025',
+    context: 'SONATEL ORANGE · 2024 – 2025',
     icon: Icons.shopping_cart_checkout,
     description:
         'Prêt instantané pour les clients Orange Money en manque de solde, qui peuvent continuer à utiliser les services Orange Money tout de suite (forfaits Illimix, paiements marchands, paiement de factures…) et rembourser plus tard.',
